@@ -1,2 +1,3 @@
 ansible.cfg
 test.ini
+.ansible/

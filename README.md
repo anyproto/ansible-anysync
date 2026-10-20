@@ -26,7 +26,7 @@ Ansible roles for deploying [any-sync](https://tech.anytype.io/) daemons. Suppor
 | [any-sync-consensusnode](https://github.com/anyproto/any-sync-consensusnode) | 1 | Consensus for conflict resolution |
 | Redis with [Bloom](https://github.com/RedisBloom/RedisBloom) module | 1 | Filenode index |
 | MongoDB ≥4 (latest version is recommended) | 1–3 | Coordinator state; must be in Replica Set mode |
-| S3 storage | 1 | Object storage for files — any S3-compatible cloud (AWS S3, GCS, etc.) or self-hosted (e.g. [Minio](https://github.com/minio/minio)) |
+| S3 storage | 1 | Object storage for files — any S3-compatible cloud (AWS S3, GCS, etc.) or self-hosted (e.g. [Garage](https://github.com/deuxfleurs-org/garage)) |
 
 **Tooling:**
 
@@ -66,9 +66,9 @@ any_sync_filenode
 any_sync_coordinator
 any_sync_consensusnode
 
-; optional: self-hosted S3 (e.g. Minio)
+; optional: self-hosted S3 (e.g. Garage)
 [s3]
-minio ansible_host=10.10.6.1
+garage ansible_host=10.10.6.1
 ```
 
 ### 2. Generate network keys

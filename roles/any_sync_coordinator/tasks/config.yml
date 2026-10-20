@@ -11,6 +11,7 @@
     src: network.yml.j2
     dest: "{{ any_sync_coordinator_config_path }}/network.yml"
     mode: "0644"
+  register: any_sync_coordinator_network_file
 
 - name: Copy systemd init file
   ansible.builtin.template:
@@ -19,8 +20,11 @@
     mode: "0644"
   notify: Restart service
 
+# bootstrap: runs only on a fresh install or when nodes in any_sync_config change
+# shortcut: if confapply fails, the next run sees network.yml unchanged and skips it; delete network.yml to retry
 - name: Apply network configuration
   run_once: true
+  when: any_sync_coordinator_network_file is changed
   ansible.builtin.shell: |
     sleep 10
     any-sync-confapply -c {{ any_sync_coordinator_config_path }}/config.yml -n {{ any_sync_coordinator_config_path }}/network.yml -e
