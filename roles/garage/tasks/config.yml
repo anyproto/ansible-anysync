@@ -1,0 +1,25 @@
+---
+- name: Copy garage config file
+  ansible.builtin.template:
+    src: garage.toml.j2
+    dest: "{{ garage_config_path }}"
+    owner: root
+    group: "{{ garage_group }}"
+    mode: "0640"
+  notify: Restart garage
+
+- name: Copy garage environment file
+  ansible.builtin.template:
+    src: garage.env.j2
+    dest: "{{ garage_env_path }}"
+    owner: root
+    group: root
+    mode: "0600"
+  notify: Restart garage
+
+- name: Copy systemd init file
+  ansible.builtin.template:
+    src: service.j2
+    dest: /etc/systemd/system/garage.service
+    mode: "0644"
+  notify: Restart garage

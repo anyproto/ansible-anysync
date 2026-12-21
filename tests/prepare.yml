@@ -1,0 +1,17 @@
+---
+# Bring the bare systemd containers to the state of a freshly installed server.
+- name: Prepare test containers
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Wait for systemd to finish booting
+      ansible.builtin.raw: timeout 120 systemctl is-system-running --wait || true
+      changed_when: false
+
+    - name: Install python3
+      ansible.builtin.raw: >-
+        command -v python3 >/dev/null && echo present ||
+        { apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3 ; } ||
+        dnf install -y -q python3
+      register: prepare_python
+      changed_when: "'present' not in prepare_python.stdout"

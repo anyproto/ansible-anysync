@@ -1,0 +1,77 @@
+# Test stand: every inventory host is a container with systemd as PID 1.
+# Ansible connects with the community.docker.docker connection plugin (no ssh).
+name: anysync-test
+
+x-host: &host
+  privileged: true
+  cgroup: host
+  restart: unless-stopped
+  tmpfs:
+    - /run
+    - /run/lock
+  volumes:
+    - /sys/fs/cgroup:/sys/fs/cgroup:rw
+
+services:
+  mongo1:
+    <<: *host
+    image: jrei/systemd-ubuntu:24.04
+    container_name: anysync-test-mongo1
+    hostname: mongo1
+    networks: {anysync: {ipv4_address: 172.30.0.11}}
+  mongo2:
+    <<: *host
+    image: jrei/systemd-ubuntu:24.04
+    container_name: anysync-test-mongo2
+    hostname: mongo2
+    networks: {anysync: {ipv4_address: 172.30.0.12}}
+  # RHEL-family member, covers the dnf code path
+  mongo3:
+    <<: *host
+    image: rockylinux/rockylinux:9-ubi-init
+    container_name: anysync-test-mongo3
+    hostname: mongo3
+    networks: {anysync: {ipv4_address: 172.30.0.13}}
+  redis1:
+    <<: *host
+    image: jrei/systemd-debian:12
+    container_name: anysync-test-redis1
+    hostname: redis1
+    networks: {anysync: {ipv4_address: 172.30.0.21}}
+  garage1:
+    <<: *host
+    image: jrei/systemd-ubuntu:24.04
+    container_name: anysync-test-garage1
+    hostname: garage1
+    networks: {anysync: {ipv4_address: 172.30.0.31}}
+  node1:
+    <<: *host
+    image: jrei/systemd-ubuntu:24.04
+    container_name: anysync-test-node1
+    hostname: node1
+    networks: {anysync: {ipv4_address: 172.30.0.41}}
+  coordinator1:
+    <<: *host
+    image: jrei/systemd-ubuntu:24.04
+    container_name: anysync-test-coordinator1
+    hostname: coordinator1
+    networks: {anysync: {ipv4_address: 172.30.0.42}}
+  filenode1:
+    <<: *host
+    image: jrei/systemd-ubuntu:24.04
+    container_name: anysync-test-filenode1
+    hostname: filenode1
+    networks: {anysync: {ipv4_address: 172.30.0.43}}
+  consensusnode1:
+    <<: *host
+    image: jrei/systemd-ubuntu:24.04
+    container_name: anysync-test-consensusnode1
+    hostname: consensusnode1
+    networks: {anysync: {ipv4_address: 172.30.0.44}}
+
+networks:
+  anysync:
+    name: anysync-test
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24

@@ -1,0 +1,6 @@
+---
+- name: Restart garage
+  ansible.builtin.systemd:
+    name: garage
+    daemon_reload: true
+    state: restarted

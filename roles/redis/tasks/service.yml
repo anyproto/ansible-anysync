@@ -1,0 +1,28 @@
+---
+- name: Start redis service
+  ansible.builtin.systemd:
+    name: "{{ redis_service_name }}"
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Flush handlers
+  ansible.builtin.meta: flush_handlers
+
+- name: Wait for redis to accept connections
+  ansible.builtin.wait_for:
+    host: 127.0.0.1
+    port: "{{ redis_port }}"
+    timeout: 60
+
+- name: Check that the Bloom module is loaded
+  ansible.builtin.command:
+    argv:
+      - redis-cli
+      - -p
+      - "{{ redis_port }}"
+      - MODULE
+      - LIST
+  register: redis_modules_list
+  changed_when: false
+  failed_when: "'bf' not in redis_modules_list.stdout_lines"

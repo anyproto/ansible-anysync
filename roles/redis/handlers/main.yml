@@ -1,0 +1,10 @@
+---
+- name: Restart redis
+  ansible.builtin.systemd:
+    name: "{{ redis_service_name }}"
+    daemon_reload: true
+    state: restarted
+
+- name: Apply sysctl settings
+  ansible.builtin.command: sysctl -p /etc/sysctl.d/90-redis.conf
+  changed_when: true

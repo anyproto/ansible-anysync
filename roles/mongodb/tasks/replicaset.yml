@@ -1,0 +1,76 @@
+---
+# replica set members in "host:port" form, in inventory order
+- name: Build replica set member list
+  ansible.builtin.set_fact:
+    mongodb_rs_members: >-
+      {{ groups[mongodb_inventory_group]
+         | map('extract', hostvars, 'ansible_host')
+         | product([':' ~ mongodb_port])
+         | map('join')
+         | list }}
+
+- name: Check replica set status
+  ansible.builtin.command:
+    argv:
+      - mongosh
+      - --quiet
+      - --port
+      - "{{ mongodb_port }}"
+      - --eval
+      - "try { print(rs.status().ok) } catch (e) { print(e.codeName) }"
+  register: mongodb_rs_status
+  until: mongodb_rs_status.rc == 0
+  retries: 10
+  delay: 3
+  changed_when: false
+
+# true if at least one member already belongs to an initiated replica set
+- name: Detect whether replica set is already initiated
+  ansible.builtin.set_fact:
+    mongodb_rs_initiated: >-
+      {{ ansible_play_hosts
+         | map('extract', hostvars, ['mongodb_rs_status', 'stdout'])
+         | select('equalto', '1')
+         | list | length > 0 }}
+
+- name: Initiate replica set
+  ansible.builtin.command:
+    argv:
+      - mongosh
+      - --quiet
+      - --port
+      - "{{ mongodb_port }}"
+      - --eval
+      - "{{ lookup('ansible.builtin.template', 'rs_initiate.js.j2') }}"
+  when:
+    - not mongodb_rs_initiated | bool
+    - inventory_hostname == groups[mongodb_inventory_group][0]
+  changed_when: true
+
+- name: Add new members to replica set
+  ansible.builtin.command:
+    argv:
+      - mongosh
+      - --quiet
+      - "mongodb://{{ mongodb_rs_members | join(',') }}/?replicaSet={{ mongodb_replica_set }}"
+      - --eval
+      - "{{ lookup('ansible.builtin.template', 'rs_add_members.js.j2') }}"
+  register: mongodb_rs_add
+  when: mongodb_rs_initiated | bool
+  run_once: true
+  changed_when: mongodb_rs_add.stdout is search('added')
+
+- name: Wait for replica set primary
+  ansible.builtin.command:
+    argv:
+      - mongosh
+      - --quiet
+      - --port
+      - "{{ mongodb_port }}"
+      - --eval
+      - "try { print(rs.status().members.some(m => m.stateStr === 'PRIMARY')) } catch (e) { print(false) }"
+  register: mongodb_rs_primary
+  until: mongodb_rs_primary.stdout == 'true'
+  retries: 30
+  delay: 2
+  changed_when: false

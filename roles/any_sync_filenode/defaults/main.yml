@@ -18,14 +18,21 @@ any_sync_filenode_network_store_path: /var/lib/any-sync-filenode/networkStore
 
 any_sync_filenode_metric_port: 8003
 any_sync_filenode_redis_cluster: false
-any_sync_filenode_redis_url: "redis://{{ hostvars['redis1'].ansible_host }}:6379?dial_timeout=3&read_timeout=6s"
+# by default built from the [redis] inventory group (see group_vars/all.yml); override it to use your own redis
+any_sync_filenode_redis_url: "redis://{{ hostvars[groups['redis'][0]].ansible_host }}:{{ redis_port }}?dial_timeout=3&read_timeout=6s"
 # any_sync_filenode_redis_cluster: true
 # any_sync_filenode_redis_url: "redis://{{ hostvars['redis1'].ansible_host }}:6379?dial_timeout=3&read_timeout=6s&addr={{ hostvars['redis1'].ansible_host }}:6380&addr={{ hostvars['redis2'].ansible_host }}:6379&addr={{ hostvars['redis2'].ansible_host }}:6380&addr={{ hostvars['redis3'].ansible_host }}:6379&addr={{ hostvars['redis3'].ansible_host }}:6380"
 
 # s3 integration
-any_sync_filenode_s3_access: accesskey
-any_sync_filenode_s3_secret_access: secretaccesskey
-any_sync_filenode_s3_bucket: s3-bucket
+# by default points to garage from the [garage] inventory group (see group_vars/all.yml).
+# to use an external S3 (AWS S3, etc.), override these variables; leave the endpoint empty for AWS S3.
+any_sync_filenode_s3_access: "{{ garage_access_key }}"
+any_sync_filenode_s3_secret_access: "{{ garage_secret_key }}"
+any_sync_filenode_s3_bucket: "{{ garage_bucket }}"
+any_sync_filenode_s3_region: "{{ garage_s3_region }}"
+any_sync_filenode_s3_endpoint: >-
+  {{ ('http://' ~ hostvars[groups['garage'][0]].ansible_host ~ ':' ~ garage_s3_api_port)
+  if groups.get('garage') else '' }}
 
 any_sync_filenode_config:
   drpc:
@@ -51,9 +58,9 @@ any_sync_filenode_config:
     indexBucket: "{{ any_sync_filenode_s3_bucket }}"
     maxThreads: 16
     profile: default
-    region: us-east-1
-    endpoint: "http://{{ hostvars['garage'].ansible_host }}:9000" # only for self-hosted S3
-    forcePathStyle: true                                          # only for self-hosted S3
+    region: "{{ any_sync_filenode_s3_region }}"
+    endpoint: "{{ any_sync_filenode_s3_endpoint }}" # only for self-hosted S3
+    forcePathStyle: true                            # only for self-hosted S3
 
   defaultLimit: 1099511627776
 

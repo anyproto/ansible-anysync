@@ -1,0 +1,35 @@
+# {{ ansible_managed }}
+# see: https://raw.githubusercontent.com/redis/redis/unstable/redis.conf
+
+{% for module in redis_modules %}
+loadmodule {{ module }}
+{% endfor %}
+
+bind {{ redis_bind }}
+protected-mode {{ redis_protected_mode }}
+port {{ redis_port }}
+tcp-backlog 511
+timeout 0
+tcp-keepalive 300
+
+daemonize no
+supervised auto
+pidfile /run/redis/redis-server.pid
+loglevel notice
+logfile {{ redis_logfile }}
+databases 16
+
+dir {{ redis_dir }}
+dbfilename dump.rdb
+save {{ redis_save }}
+appendonly {{ redis_appendonly }}
+appendfilename "appendonly.aof"
+appendfsync {{ redis_appendfsync }}
+
+{% if redis_maxmemory | string | length > 0 %}
+maxmemory {{ redis_maxmemory }}
+{% endif %}
+maxmemory-policy {{ redis_maxmemory_policy }}
+{% for key, value in redis_extra_config.items() %}
+{{ key }} {{ value }}
+{% endfor %}

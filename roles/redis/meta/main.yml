@@ -1,0 +1,26 @@
+---
+galaxy_info:
+  author: anyproto
+  role_name: redis
+  description: Install Redis with the Bloom module from the official repository for any-sync-filenode.
+  license: MIT
+  company: Anytype, INC
+
+  min_ansible_version: "2.15"
+
+  platforms:
+    - name: EL
+      versions:
+        - "8"
+        - "9"
+        - "10"
+    - name: Ubuntu
+      versions:
+        - jammy
+        - noble
+    - name: Debian
+      versions:
+        - bookworm
+        - trixie
+
+dependencies: []

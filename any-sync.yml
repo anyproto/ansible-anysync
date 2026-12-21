@@ -1,3 +1,27 @@
+- name: Deploy MongoDB
+  hosts: mongo
+  become: true
+  tags:
+    - mongodb
+  roles:
+    - mongodb
+
+- name: Deploy Redis
+  hosts: redis
+  become: true
+  tags:
+    - redis
+  roles:
+    - redis
+
+- name: Deploy Garage
+  hosts: garage
+  become: true
+  tags:
+    - garage
+  roles:
+    - garage
+
 - name: Deploy any-sync-coordinator
   hosts: any_sync_coordinator
   become: true

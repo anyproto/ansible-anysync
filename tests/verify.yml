@@ -1,0 +1,109 @@
+---
+# Functional checks of the deployed test stand.
+- name: Verify MongoDB replica set
+  hosts: mongo
+  gather_facts: false
+  tasks:
+    - name: Check that all members are healthy and there is a primary
+      ansible.builtin.command:
+        argv:
+          - mongosh
+          - --quiet
+          - --eval
+          - >-
+            const s = rs.status().members;
+            print(s.length + ' ' + s.filter(m => m.stateStr === 'PRIMARY').length + ' ' + s.filter(m => m.health === 1).length)
+      register: verify_rs
+      changed_when: false
+      until: verify_rs.stdout == (groups['mongo'] | length) ~ ' 1 ' ~ (groups['mongo'] | length)
+      retries: 20
+      delay: 3
+
+- name: Verify coordinator state in MongoDB
+  hosts: mongo[0]
+  gather_facts: false
+  tasks:
+    - name: Check that the coordinator has applied the network configuration
+      ansible.builtin.command:
+        argv:
+          - mongosh
+          - --quiet
+          - "mongodb://{{ mongodb_connection_hosts }}/coordinator?replicaSet={{ mongodb_replica_set }}"
+          - --eval
+          - "const c = db.nodeConf.find().sort({_id: -1}).limit(1).toArray()[0]; print(c ? c.nodes.length : 0)"
+      register: verify_nodeconf
+      changed_when: false
+      failed_when: verify_nodeconf.stdout | int != groups['any_sync'] | length
+
+- name: Verify Redis
+  hosts: redis
+  gather_facts: false
+  tasks:
+    - name: Check the Bloom module over the network
+      ansible.builtin.command:
+        argv: [redis-cli, -h, "{{ ansible_host }}", -p, "{{ redis_port }}", BF.ADD, verify-bloom, item]
+      register: verify_bf
+      changed_when: false
+      failed_when: verify_bf.stdout not in ['0', '1']
+
+    - name: Remove the test key
+      ansible.builtin.command:
+        argv: [redis-cli, -h, "{{ ansible_host }}", -p, "{{ redis_port }}", DEL, verify-bloom]
+      changed_when: false
+
+    - name: Check that any-sync-filenode is connected
+      ansible.builtin.command:
+        argv: [redis-cli, -p, "{{ redis_port }}", CLIENT, LIST]
+      register: verify_redis_clients
+      changed_when: false
+      failed_when: >-
+        groups['any_sync_filenode'] | map('extract', hostvars, 'ansible_host')
+        | reject('in', verify_redis_clients.stdout) | list | length > 0
+
+- name: Verify Garage
+  hosts: garage
+  gather_facts: false
+  tasks:
+    - name: Check the bucket and the access key permissions
+      ansible.builtin.command:
+        argv: [garage, bucket, info, "{{ garage_bucket }}"]
+      register: verify_bucket
+      changed_when: false
+      failed_when: verify_bucket.stdout is not search('RWO\s+' ~ garage_access_key)
+
+    - name: Put, get and delete an object over the S3 API with the filenode credentials
+      ansible.builtin.shell: |
+        set -eu
+        url="http://{{ ansible_host }}:{{ garage_s3_api_port }}/{{ garage_bucket }}/verify-$$"
+        auth="aws:amz:{{ garage_s3_region }}:s3"
+        curl -fsS -m 10 --aws-sigv4 "$auth" --user "$CREDS" -X PUT --data verify "$url"
+        test "$(curl -fsS -m 10 --aws-sigv4 "$auth" --user "$CREDS" "$url")" = verify
+        curl -fsS -m 10 --aws-sigv4 "$auth" --user "$CREDS" -X DELETE "$url"
+      args:
+        executable: /bin/bash
+      environment:
+        CREDS: "{{ garage_access_key }}:{{ garage_secret_key }}"
+      delegate_to: localhost
+      changed_when: false
+
+- name: Verify any-sync daemons
+  hosts: any_sync
+  gather_facts: false
+  vars:
+    verify_service: "{{ inventory_hostname | regex_replace('[0-9]+$', '') }}"
+    verify_port_var: "{{ verify_service | replace('-', '_') }}_yamux_port"
+  tasks:
+    - name: Wait for the yamux listener
+      ansible.builtin.wait_for:
+        host: "{{ ansible_host }}"
+        port: "{{ lookup('ansible.builtin.vars', verify_port_var) }}"
+        timeout: 60
+
+    - name: Check that the service is running and has not been restarted
+      ansible.builtin.command:
+        argv: [systemctl, show, -p, ActiveState, -p, NRestarts, "{{ verify_service }}"]
+      register: verify_service_state
+      changed_when: false
+      failed_when: >-
+        'ActiveState=active' not in verify_service_state.stdout_lines
+        or 'NRestarts=0' not in verify_service_state.stdout_lines

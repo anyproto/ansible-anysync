@@ -17,9 +17,9 @@ any_sync_coordinator_config_path: /etc/any-sync-coordinator
 any_sync_coordinator_network_store_path: /var/lib/any-sync-coordinator/networkStore
 
 any_sync_coordinator_metric_port: 8002
-any_sync_coordinator_mongo_url: "mongodb://{{ hostvars['mongo1'].ansible_host }}:27001,{{ hostvars['mongo2'].ansible_host }}:27002,{{ hostvars['mongo3'].ansible_host }}:27003"
-# for standalone replica-set:
-# any_sync_coordinator_mongo_url: "mongodb://{{ hostvars['mongo1'].ansible_host }}:27001"
+# by default built from the [mongo] inventory group (see group_vars/all.yml);
+# override it to use your own MongoDB replica set, e.g. "mongodb://10.0.0.1:27017,10.0.0.2:27017/?replicaSet=rs0"
+any_sync_coordinator_mongo_url: "mongodb://{{ mongodb_connection_hosts }}/?replicaSet={{ mongodb_replica_set }}"
 
 any_sync_coordinator_config:
   drpc:

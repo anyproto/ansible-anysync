@@ -1,0 +1,4 @@
+rs.initiate({
+  _id: {{ mongodb_replica_set | to_json }},
+  members: {{ mongodb_rs_members | to_json }}.map((host, i) => ({ _id: i, host: host }))
+});

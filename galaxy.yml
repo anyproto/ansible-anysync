@@ -7,7 +7,7 @@ readme: README.md
 authors:
   - anyproto
 
-description: Ansible roles for deploy any-sync-* daemons.
+description: Ansible roles for deploy any-sync-* daemons and their dependencies (MongoDB, Redis, Garage).
 
 license_file: LICENSE.md
 
@@ -17,7 +17,14 @@ tags:
   - any_sync_consensusnode
   - any_sync_coordinator
   - any_sync_filenode
+  - mongodb
+  - redis
+  - garage
 
 repository: https://github.com/anyproto/ansible-anysync
 documentation: https://github.com/anyproto/ansible-anysync
 issues: https://github.com/anyproto/ansible-anysync/issues
+
+build_ignore:
+  - tests
+  - .github

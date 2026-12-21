@@ -1,0 +1,17 @@
+---
+- name: Start mongod service
+  ansible.builtin.systemd:
+    name: mongod
+    enabled: true
+    state: started
+    daemon_reload: true
+
+# apply config changes before the replica set is initiated
+- name: Flush handlers
+  ansible.builtin.meta: flush_handlers
+
+- name: Wait for mongod to accept connections
+  ansible.builtin.wait_for:
+    host: 127.0.0.1
+    port: "{{ mongodb_port }}"
+    timeout: 120

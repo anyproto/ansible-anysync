@@ -1,0 +1,31 @@
+---
+- name: Start garage service
+  ansible.builtin.systemd:
+    name: garage
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Flush handlers
+  ansible.builtin.meta: flush_handlers
+
+- name: Wait for garage S3 API
+  ansible.builtin.wait_for:
+    host: 127.0.0.1
+    port: "{{ garage_s3_api_port }}"
+    timeout: 60
+
+- name: Check that the bucket exists
+  ansible.builtin.command:
+    argv:
+      - "{{ garage_bin_path }}"
+      - -c
+      - "{{ garage_config_path }}"
+      - bucket
+      - info
+      - "{{ garage_bucket }}"
+  register: garage_bucket_info
+  until: garage_bucket_info.rc == 0
+  retries: 10
+  delay: 3
+  changed_when: false

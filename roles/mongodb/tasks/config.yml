@@ -1,0 +1,17 @@
+---
+- name: Ensure data directory
+  ansible.builtin.file:
+    path: "{{ mongodb_db_path }}"
+    state: directory
+    owner: "{{ mongodb_user }}"
+    group: "{{ mongodb_group }}"
+    mode: "0750"
+
+- name: Copy mongod config file
+  ansible.builtin.template:
+    src: mongod.conf.j2
+    dest: /etc/mongod.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart mongod

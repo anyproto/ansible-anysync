@@ -1,0 +1,39 @@
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+name: Test deploy in docker
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+
+      - name: Set up Python3
+        uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.14'
+
+      - name: Install Ansible
+        run: |
+          pip3 install ansible-core
+          ansible-galaxy collection install community.docker
+
+      - name: Deploy and verify
+        run: make -C tests test
+
+      - name: Show container logs on failure
+        if: failure()
+        run: |
+          for c in $(docker ps -a --filter name=anysync-test --format '{{.Names}}'); do
+            echo "::group::$c"
+            docker exec "$c" journalctl --no-pager -n 100 || true
+            echo "::endgroup::"
+          done

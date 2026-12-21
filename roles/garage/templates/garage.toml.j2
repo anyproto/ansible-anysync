@@ -1,0 +1,16 @@
+# {{ ansible_managed }}
+# see: https://garagehq.deuxfleurs.fr/documentation/reference-manual/configuration/
+
+metadata_dir = "{{ garage_metadata_dir }}"
+data_dir     = "{{ garage_data_dir }}"
+db_engine    = "{{ garage_db_engine }}"
+
+replication_factor = 1
+
+rpc_bind_addr   = "{{ garage_rpc_bind_addr }}"
+rpc_public_addr = "{{ garage_rpc_bind_addr }}"
+rpc_secret      = "{{ garage_rpc_secret }}"
+
+[s3_api]
+api_bind_addr = "{{ garage_s3_api_bind_addr }}"
+s3_region     = "{{ garage_s3_region }}"

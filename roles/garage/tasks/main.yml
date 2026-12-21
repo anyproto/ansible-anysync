@@ -1,0 +1,32 @@
+---
+- name: Validate settings
+  ansible.builtin.assert:
+    that:
+      - garage_rpc_secret is match('^[0-9a-fA-F]{64}$')
+      - garage_access_key is match('^[A-Za-z0-9._-]{8,}$')
+      - garage_secret_key | length >= 16
+      - garage_secret_key is match('^[!-~]+$')
+    fail_msg: >-
+      garage_rpc_secret must be 64 hex characters (openssl rand -hex 32),
+      garage_access_key must be at least 8 characters [A-Za-z0-9._-],
+      garage_secret_key must be at least 16 printable ASCII characters without spaces.
+    quiet: true
+  tags:
+    - install
+    - configure
+    - service
+
+- name: Install
+  ansible.builtin.import_tasks: install.yml
+  tags:
+    - install
+
+- name: Configure
+  ansible.builtin.import_tasks: config.yml
+  tags:
+    - configure
+
+- name: Service
+  ansible.builtin.import_tasks: service.yml
+  tags:
+    - service

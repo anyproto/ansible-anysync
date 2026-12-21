@@ -1,0 +1,5 @@
+const wanted = {{ mongodb_rs_members | to_json }};
+const current = rs.conf().members.map(m => m.host);
+const missing = wanted.filter(h => !current.includes(h));
+missing.forEach(h => rs.add(h));
+print(missing.length ? 'added: ' + missing.join(',') : 'ok');
