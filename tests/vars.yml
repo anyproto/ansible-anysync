@@ -1,0 +1,46 @@
+---
+# Test-only values, passed as extra vars (-e @tests/vars.yml) so they override group_vars/.
+# DO NOT use these secrets outside of the test stand.
+
+# three mongod share one machine: cap the WiredTiger cache (default is 50% of RAM - 1 GB per instance)
+mongodb_wiredtiger_cache_size_gb: 0.25
+
+garage_access_key: any_sync_access_key
+garage_secret_key: 0123456789abcdef0123456789abcdef
+garage_rpc_secret: 6b6579206f6e6c792075736564206279207468652074657374207374616e6421
+
+# network of the test stand: a single sync node instead of three (keys from group_vars/any_sync.yml)
+any_sync_config:
+  networkId: N6jGqb6SfHa3aENsCjvnSMXFR9F3eZUhCCziqs28rkUyJRWw
+  any-sync-node1:
+    peerId: 12D3KooWRyBw2GnQskP8kUFD91Ja46ecfa33VXs8mcjVv3N4T1dQ
+    peerKey: ixxHUiWSGpLJvP3b2NA9os8qjNQYe75YXKVAmfTdidfv/aTAoEZ0F9brWQtS51BqX5vxq6l0beq0e1TYgiSSnw==
+    signingKey: ixxHUiWSGpLJvP3b2NA9os8qjNQYe75YXKVAmfTdidfv/aTAoEZ0F9brWQtS51BqX5vxq6l0beq0e1TYgiSSnw==
+    type: tree
+    addresses:
+    - '{{ hostvars[''any-sync-node1''].ansible_host }}:{{ any_sync_node_yamux_port }}'
+    - quic://{{ hostvars['any-sync-node1'].ansible_host }}:{{ any_sync_node_quic_port }}
+  any-sync-coordinator1:
+    peerId: 12D3KooWRqFJtDMstqtcYAKZYEuGksD8A5WTHJZsFFk5beyrCVsq
+    peerKey: NPJc2soR53KQE9llBMdFnOO9kgTF2kwPXJ9e0xVBND/t9NC80zaSo3cMMKCI8Hp7MMFHvBIyYRJyes6ao6LMfA==
+    signingKey: lrX4yWqQmHyN1zNh/tCz0h+53V2RJ4CtH3mbsK30jihz/yJuhULdvayk0WkpQv5GSm7Q408zKlkO0b+yblazpg==
+    type: coordinator
+    addresses:
+    - '{{ hostvars[''any-sync-coordinator1''].ansible_host }}:{{ any_sync_coordinator_yamux_port }}'
+    - quic://{{ hostvars['any-sync-coordinator1'].ansible_host }}:{{ any_sync_coordinator_quic_port }}
+  any-sync-filenode1:
+    peerId: 12D3KooWCHZk6EwaYtAFS81pGrn1t5CCgBtTVKSxzuJkLYix8zwQ
+    peerKey: x0iUgSGBqiyKBvlQl3T+LDaAwSA6J1Z/ebrCtuFawegkryS+P9tv/G7D/g3rwoFSaL4yz8G8eyElG/KhmiXLvw==
+    signingKey: x0iUgSGBqiyKBvlQl3T+LDaAwSA6J1Z/ebrCtuFawegkryS+P9tv/G7D/g3rwoFSaL4yz8G8eyElG/KhmiXLvw==
+    type: file
+    addresses:
+    - '{{ hostvars[''any-sync-filenode1''].ansible_host }}:{{ any_sync_filenode_yamux_port }}'
+    - quic://{{ hostvars['any-sync-filenode1'].ansible_host }}:{{ any_sync_filenode_quic_port }}
+  any-sync-consensusnode1:
+    peerId: 12D3KooWG52DEyA8hk4UbdzEnfPfyBZ1MLjcN2Ts7cDQkoYHo1U1
+    peerKey: 5rbynfEBmolXGZf6pqJAMQmo2yFR+tS9Wj4XmUHqeEtc50Svnt4VnYceL1H72NHNIB+UsJbHHOBpMgNGtHh2rg==
+    signingKey: lrX4yWqQmHyN1zNh/tCz0h+53V2RJ4CtH3mbsK30jihz/yJuhULdvayk0WkpQv5GSm7Q408zKlkO0b+yblazpg==
+    type: consensus
+    addresses:
+    - '{{ hostvars[''any-sync-consensusnode1''].ansible_host }}:{{ any_sync_consensusnode_yamux_port }}'
+    - quic://{{ hostvars['any-sync-consensusnode1'].ansible_host }}:{{ any_sync_consensusnode_quic_port }}

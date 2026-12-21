@@ -1,0 +1,19 @@
+---
+- name: Copy redis config file
+  ansible.builtin.template:
+    src: redis.conf.j2
+    dest: /etc/redis/redis.conf
+    owner: redis
+    group: redis
+    mode: "0640"
+  notify: Restart redis
+
+- name: Configure vm.overcommit_memory
+  ansible.builtin.copy:
+    content: "vm.overcommit_memory = 1\n"
+    dest: /etc/sysctl.d/90-redis.conf
+    owner: root
+    group: root
+    mode: "0644"
+  when: redis_sysctl_overcommit_memory | bool
+  notify: Apply sysctl settings

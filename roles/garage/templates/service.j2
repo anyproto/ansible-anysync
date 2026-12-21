@@ -1,0 +1,23 @@
+[Unit]
+Description=Garage S3-compatible object storage
+Documentation=https://garagehq.deuxfleurs.fr/
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User={{ garage_user }}
+Group={{ garage_group }}
+EnvironmentFile={{ garage_env_path }}
+Environment=RUST_LOG=garage=info
+ExecStart={{ garage_bin_path }} -c {{ garage_config_path }} server --single-node --default-bucket
+Restart=on-failure
+RestartSec=5
+LimitNOFILE=42000
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

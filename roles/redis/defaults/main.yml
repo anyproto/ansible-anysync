@@ -1,0 +1,40 @@
+---
+# Redis Open Source version (installed from the official packages.redis.io repository).
+# Redis 8+ packages ship the Bloom module (redisbloom.so) required by any-sync-filenode.
+redis_version: 8.12.2
+
+redis_apt_key_url: https://packages.redis.io/keys/deb
+redis_apt_repo_url: https://packages.redis.io/deb
+redis_rpm_key_url: https://packages.redis.io/keys/rpm
+redis_rpm_repo_url: "https://packages.redis.io/rpm/rockylinux{{ ansible_distribution_major_version }}"
+
+redis_port: 6379
+# systemd unit name differs between the deb and rpm packages
+redis_service_name: "{{ 'redis' if ansible_facts['os_family'] == 'RedHat' else 'redis-server' }}"
+# space-separated list of addresses redis listens on.
+# NOTE: authentication is not enabled, restrict access to this port with a firewall / private network.
+redis_bind: "{{ ['127.0.0.1', ansible_host] | unique | join(' ') }}"
+redis_protected_mode: "no"
+
+# the data directory is fixed by the systemd unit shipped with the package
+redis_dir: /var/lib/redis
+redis_logfile: /var/log/redis/redis-server.log
+
+# persistence (any-sync-filenode keeps its index in redis, so it must not lose data)
+redis_appendonly: "yes"
+redis_appendfsync: everysec
+redis_save: "3600 1 300 100 60 10000"
+
+# memory limit, e.g. "4gb"; empty = no limit.
+# any-sync-filenode requires "noeviction": when the limit is reached writes fail instead of dropping keys.
+redis_maxmemory: ""
+redis_maxmemory_policy: noeviction
+
+redis_modules:
+  - /usr/lib/redis/modules/redisbloom.so
+
+# set vm.overcommit_memory = 1, as recommended by redis for background saving
+redis_sysctl_overcommit_memory: true
+
+# additional redis.conf directives, e.g. {"tcp-keepalive": 300}
+redis_extra_config: {}

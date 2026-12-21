@@ -1,0 +1,26 @@
+---
+galaxy_info:
+  author: anyproto
+  role_name: mongodb
+  description: Install MongoDB from the official repository and configure a replica set for any-sync.
+  license: MIT
+  company: Anytype, INC
+
+  min_ansible_version: "2.15"
+
+  platforms:
+    - name: EL
+      versions:
+        - "8"
+        - "9"
+        - "10"
+    - name: Ubuntu
+      versions:
+        - jammy
+        - noble
+    - name: Debian
+      versions:
+        - bookworm
+        - trixie
+
+dependencies: []

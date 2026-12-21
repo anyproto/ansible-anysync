@@ -1,0 +1,49 @@
+---
+# python3-debian is required by deb822_repository
+- name: Install repository prerequisites
+  ansible.builtin.apt:
+    name:
+      - ca-certificates
+      - python3-debian
+    state: present
+    update_cache: true
+  when: ansible_facts['os_family'] == 'Debian'
+
+- name: Add MongoDB apt repository
+  ansible.builtin.deb822_repository:
+    name: "mongodb-org-{{ mongodb_repo_series }}"
+    types: deb
+    uris: "{{ mongodb_apt_repo_url }}"
+    suites: "{{ ansible_distribution_release }}/mongodb-org/{{ mongodb_repo_series }}"
+    components: "{{ mongodb_apt_repo_component }}"
+    signed_by: "{{ mongodb_gpg_key_url }}"
+    state: present
+  register: mongodb_apt_repo
+  when: ansible_facts['os_family'] == 'Debian'
+
+- name: Install MongoDB (apt)
+  ansible.builtin.apt:
+    name:
+      - "mongodb-org-server={{ mongodb_version }}"
+      - mongodb-mongosh
+    state: present
+    update_cache: "{{ mongodb_apt_repo is changed }}"
+  when: ansible_facts['os_family'] == 'Debian'
+
+- name: Add MongoDB yum repository
+  ansible.builtin.yum_repository:
+    name: "mongodb-org-{{ mongodb_repo_series }}"
+    description: "MongoDB Repository {{ mongodb_repo_series }}"
+    baseurl: "{{ mongodb_yum_repo_url }}"
+    gpgcheck: true
+    gpgkey: "{{ mongodb_gpg_key_url }}"
+    enabled: true
+  when: ansible_facts['os_family'] == 'RedHat'
+
+- name: Install MongoDB (dnf)
+  ansible.builtin.dnf:
+    name:
+      - "mongodb-org-server-{{ mongodb_version }}"
+      - mongodb-mongosh
+    state: present
+  when: ansible_facts['os_family'] == 'RedHat'

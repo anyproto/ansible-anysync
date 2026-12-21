@@ -1,0 +1,48 @@
+---
+- name: Ensure group
+  ansible.builtin.group:
+    name: "{{ garage_group }}"
+    system: true
+    state: present
+
+- name: Create a user
+  ansible.builtin.user:
+    name: "{{ garage_user }}"
+    group: "{{ garage_group }}"
+    system: true
+    create_home: false
+    home: /var/lib/garage
+    shell: /usr/sbin/nologin
+    state: present
+
+- name: Ensure data directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ garage_user }}"
+    group: "{{ garage_group }}"
+    mode: "0750"
+  loop:
+    - /var/lib/garage
+    - "{{ garage_metadata_dir }}"
+    - "{{ garage_data_dir }}"
+
+- name: Ensure install directory
+  ansible.builtin.file:
+    path: "{{ garage_install_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Download garage binary
+  ansible.builtin.get_url:
+    url: "{{ garage_download_url }}"
+    dest: "{{ garage_install_dir }}/garage-{{ garage_version }}"
+    checksum: "{{ garage_checksum | default(omit, true) }}"
+    mode: "0755"
+
+- name: Link garage binary
+  ansible.builtin.file:
+    src: "{{ garage_install_dir }}/garage-{{ garage_version }}"
+    dest: "{{ garage_bin_path }}"
+    state: link
+  notify: Restart garage

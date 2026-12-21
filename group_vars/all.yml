@@ -1,0 +1,37 @@
+---
+# Settings of the any-sync dependencies (MongoDB, Redis, Garage).
+# They are shared between the dependency roles and the any-sync roles connecting to them,
+# so they are defined here and not only in role defaults.
+#
+# To use your own (external) MongoDB / Redis / S3 instead, remove the corresponding
+# group ([mongo], [redis], [garage]) from the inventory and override the connection settings
+# in group_vars/any_sync.yml:
+#   any_sync_coordinator_mongo_url, any_sync_consensusnode_mongo_url,
+#   any_sync_filenode_redis_url, any_sync_filenode_s3_* (see roles/any_sync_*/defaults/main.yml)
+#
+# NOTE: MongoDB and Redis are deployed without authentication.
+# Restrict access to their ports with a firewall or a private network.
+# Consider encrypting the secrets below with ansible-vault.
+
+# MongoDB replica set, [mongo] inventory group (1 or 3 hosts)
+mongodb_port: 27017
+mongodb_replica_set: rs0
+# "host1:port,host2:port,..." of the [mongo] group, used to build any-sync mongo URLs
+mongodb_connection_hosts: >-
+  {{ groups['mongo'] | map('extract', hostvars, 'ansible_host')
+  | product([':' ~ mongodb_port]) | map('join') | join(',') }}
+
+# Redis with Bloom module, [redis] inventory group (1 host)
+redis_port: 6379
+
+# Garage (self-hosted S3), [garage] inventory group (1 host)
+garage_s3_api_port: 3900
+garage_s3_region: us-east-1
+garage_bucket: any-sync-files
+garage_access_key: any_sync_access_key
+# REQUIRED, set before the first deploy (the garage role fails until then):
+#   garage_secret_key: at least 16 printable characters, e.g. `openssl rand -hex 32`;
+#                      cannot be changed after the first start of garage
+#   garage_rpc_secret: exactly 64 hex characters, `openssl rand -hex 32`
+garage_secret_key: CHANGE_ME
+garage_rpc_secret: CHANGE_ME

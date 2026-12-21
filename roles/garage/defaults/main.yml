@@ -1,0 +1,37 @@
+---
+# Garage version (static binary from the official release server)
+garage_version: 2.3.0
+garage_arch: "{{ 'aarch64' if ansible_architecture in ['aarch64', 'arm64'] else 'x86_64' }}"
+garage_download_url: "https://garagehq.deuxfleurs.fr/_releases/v{{ garage_version }}/{{ garage_arch }}-unknown-linux-musl/garage"
+# optional checksum of the binary, e.g. "sha256:<hash>"
+garage_checksum: ""
+
+garage_user: garage
+garage_group: garage
+
+garage_install_dir: /usr/local/lib/garage
+garage_bin_path: /usr/local/bin/garage
+garage_config_path: /etc/garage.toml
+garage_env_path: /etc/default/garage
+garage_metadata_dir: /var/lib/garage/meta
+garage_data_dir: /var/lib/garage/data
+# "sqlite" (same as any-sync-dockercompose) or "lmdb"
+garage_db_engine: sqlite
+
+# S3 API
+garage_s3_api_port: 3900
+garage_s3_api_bind_addr: "0.0.0.0:{{ garage_s3_api_port }}"
+# must match s3Store.region in the any-sync-filenode config
+garage_s3_region: us-east-1
+
+# RPC is only used by the local garage CLI in single-node mode
+garage_rpc_bind_addr: "127.0.0.1:3901"
+# 32 bytes, hex-encoded (64 characters): openssl rand -hex 32
+garage_rpc_secret: ""
+
+# bucket and access key are created on the first start (garage server --single-node --default-bucket).
+# The access key secret cannot be changed afterwards: garage refuses to start if it differs.
+garage_bucket: any-sync-files
+# key id: at least 8 characters [A-Za-z0-9-_.]; secret: at least 16 printable ASCII characters
+garage_access_key: ""
+garage_secret_key: ""

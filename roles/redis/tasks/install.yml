@@ -1,0 +1,53 @@
+---
+# python3-debian is required by deb822_repository
+- name: Install repository prerequisites
+  ansible.builtin.apt:
+    name:
+      - ca-certificates
+      - procps
+      - python3-debian
+    state: present
+    update_cache: true
+  when: ansible_facts['os_family'] == 'Debian'
+
+- name: Add Redis apt repository
+  ansible.builtin.deb822_repository:
+    name: redis
+    types: deb
+    uris: "{{ redis_apt_repo_url }}"
+    suites: "{{ ansible_distribution_release }}"
+    components: main
+    signed_by: "{{ redis_apt_key_url }}"
+    state: present
+  register: redis_apt_repo
+  when: ansible_facts['os_family'] == 'Debian'
+
+# redis-server depends on the exact same redis-tools version, so both are pinned
+- name: Install Redis (apt)
+  ansible.builtin.apt:
+    name:
+      - "redis-server=6:{{ redis_version }}-*"
+      - "redis-tools=6:{{ redis_version }}-*"
+    state: present
+    update_cache: "{{ redis_apt_repo is changed }}"
+  when: ansible_facts['os_family'] == 'Debian'
+
+# module_hotfixes: the AppStream "redis" module stream on EL8 would otherwise hide these packages
+- name: Add Redis yum repository
+  ansible.builtin.yum_repository:
+    name: redis
+    description: Redis
+    baseurl: "{{ redis_rpm_repo_url }}"
+    gpgcheck: true
+    gpgkey: "{{ redis_rpm_key_url }}"
+    module_hotfixes: true
+    enabled: true
+  when: ansible_facts['os_family'] == 'RedHat'
+
+- name: Install Redis (dnf)
+  ansible.builtin.dnf:
+    name:
+      - "redis-{{ redis_version }}"
+      - procps-ng
+    state: present
+  when: ansible_facts['os_family'] == 'RedHat'
